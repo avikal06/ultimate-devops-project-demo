@@ -1141,7 +1141,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: frontend
-          image: 'docker.io/avikal06/astronomy-frontend:7875403'
+          image: ghcr.io/avikal06/astronomy-frontend:0f006cd03181e1baca91713155de688ff326d341
           imagePullPolicy: IfNotPresent
           ports:
             

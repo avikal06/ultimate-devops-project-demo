@@ -48,8 +48,22 @@ spec:
               value: cumulative
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=1.12.0
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            failureThreshold: 5
           resources:
             limits:
+              memory: 20Mi
+            requests:
+              cpu: 25m
               memory: 20Mi
           securityContext:
             runAsGroup: 1000

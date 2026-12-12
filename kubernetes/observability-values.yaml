@@ -1,0 +1,32 @@
+# Helm values for the observability stack only (OTel Collector, Jaeger, Prometheus, Grafana, OpenSearch).
+# The shop's services are deployed from complete-deploy.yaml, so every chart component is switched off.
+#
+#   helm install opentelemetry-demo open-telemetry/opentelemetry-demo --version 0.33.8 \
+#     -n otel-demo -f kubernetes/observability-values.yaml
+#
+# The release name must be "opentelemetry-demo": the manifests expect Services called
+# opentelemetry-demo-otelcol, opentelemetry-demo-jaeger-query and opentelemetry-demo-grafana.
+serviceAccount:
+  create: false
+  name: opentelemetry-demo
+
+components:
+  accountingService: { enabled: false }
+  adService: { enabled: false }
+  cartService: { enabled: false }
+  checkoutService: { enabled: false }
+  currencyService: { enabled: false }
+  emailService: { enabled: false }
+  frauddetectionService: { enabled: false }
+  frontend: { enabled: false }
+  frontendProxy: { enabled: false }
+  imageprovider: { enabled: false }
+  loadgenerator: { enabled: false }
+  paymentService: { enabled: false }
+  productCatalogService: { enabled: false }
+  quoteService: { enabled: false }
+  recommendationService: { enabled: false }
+  shippingService: { enabled: false }
+  flagd: { enabled: false }
+  kafka: { enabled: false }
+  valkey: { enabled: false }

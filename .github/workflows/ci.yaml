@@ -1,108 +1,135 @@
-# CI for Product Catalog Service
+# CI/CD for the Product Catalog service
+#
+# Pull request to main : build + code-quality        (check the change, publish nothing)
+# Push to main (merge) : build + code-quality + docker + updatek8s
+#                        (publish the image, then record the new tag in git for Argo CD)
 
 name: product-catalog-ci
 
-on: 
-    pull_request:
-        branches:
-        - main
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - src/product-catalog/**
+      - .github/workflows/ci.yaml
+  push:
+    branches:
+      - main
+    paths:
+      - src/product-catalog/**
+      - .github/workflows/ci.yaml
+
+# Every job gets a read-only token unless it asks for more.
+permissions:
+  contents: read
+
+# A newer run for the same branch cancels the older one.
+concurrency:
+  group: product-catalog-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
 
-        steps:
-        - name: checkout code
-          uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/product-catalog/go.mod
+          cache-dependency-path: src/product-catalog/go.sum
 
-        - name: Setup Go 1.22
-          uses: actions/setup-go@v2
-          with:
-            go-version: 1.22
-        
-        - name: Build
-          run: |
-            cd src/product-catalog
-            go mod download
-            go build -o product-catalog-service main.go
+      - name: Build
+        working-directory: src/product-catalog
+        run: |
+          go mod download
+          go build -o product-catalog-service .
 
-        - name: unit tests
-          run: |
-            cd src/product-catalog
-            go test ./...
-    
-    code-quality:
-        runs-on: ubuntu-latest
+      - name: Unit tests
+        working-directory: src/product-catalog
+        run: go test ./...
 
-        steps:
-        - name: checkout code
-          uses: actions/checkout@v4
-        
-        - name: Setup Go 1.22
-          uses: actions/setup-go@v2
-          with:
-           go-version: 1.22
-        
-        - name: Run golangci-lint
-          uses: golangci/golangci-lint-action@v6
-          with:
-            version: v1.55.2
-            run: golangci-lint run
-            working-directory: src/product-catalog
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
 
-    docker:
-        runs-on: ubuntu-latest
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/product-catalog/go.mod
+          cache-dependency-path: src/product-catalog/go.sum
 
-        needs: build
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: v1.61.0
+          working-directory: src/product-catalog
 
-        steps:
-        - name: checkout code
-          uses: actions/checkout@v4
+  # Runs only after a merge to main, never on a pull request.
+  docker:
+    if: github.event_name == 'push'
+    needs: [build, code-quality]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
 
-        - name: Install Docker
-          uses: docker/setup-buildx-action@v1
-        
-        - name: Login to Docker
-          uses: docker/login-action@v3
-          with:
-            username: ${{ secrets.DOCKER_USERNAME }}
-            password: ${{ secrets.DOCKER_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-        - name: Docker Push
-          uses: docker/build-push-action@v6
-          with:
-            context: src/product-catalog
-            file: src/product-catalog/Dockerfile
-            push: true
-            tags: ${{ secrets.DOCKER_USERNAME }}/product-catalog:${{github.run_id}}
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
 
-    
-    updatek8s:
-        runs-on: ubuntu-latest
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: src/product-catalog
+          file: src/product-catalog/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/product-catalog:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/product-catalog:latest
 
-        needs: docker
+  # GitOps step: record the new image tag in git. Argo CD deploys it from there.
+  updatek8s:
+    if: github.event_name == 'push'
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
 
-        steps:
-        - name: checkout code
-          uses: actions/checkout@v4
-          with:
-            token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update image tag in the Kubernetes manifests
+        run: |
+          NEW_IMAGE="docker.io/${{ secrets.DOCKER_USERNAME }}/product-catalog:${{ github.sha }}"
+          sed -i "s|image: .*product-\\?catalog.*|image: ${NEW_IMAGE}|" \
+            kubernetes/productcatalog/deploy.yaml kubernetes/complete-deploy.yaml
+          grep -n "product-catalog" kubernetes/productcatalog/deploy.yaml kubernetes/complete-deploy.yaml
 
-        - name: Update tag in kubernetes deployment manifest
-          run: | 
-               sed -i "s|image: .*|image: ${{ secrets.DOCKER_USERNAME }}/product-catalog:${{github.run_id}}|" kubernetes/productcatalog/deploy.yaml
-        
-        - name: Commit and push changes
-          run: |
-            git config --global user.email "abhishek@gmail.com"
-            git config --global user.name "Abhishek Veeramalla"
-            git add kubernetes/productcatalog/deploy.yaml
-            git commit -m "[CI]: Update product catalog image tag"
-            git push origin HEAD:main -f
-
-        
-        
-          
-
-
-        
+      - name: Commit and push the change
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add kubernetes/productcatalog/deploy.yaml kubernetes/complete-deploy.yaml
+          if git diff --cached --quiet; then
+            echo "Manifests already point at this image; nothing to commit."
+            exit 0
+          fi
+          git commit -m "[CI]: Update product-catalog image to ${GITHUB_SHA::7}"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          echo "Could not push the manifest update after 3 attempts."
+          exit 1

@@ -12,6 +12,49 @@
 /* See the License for the specific language governing permissions and */
 /* limitations under the License. */
 
+/* Colour tokens. Light is the default; dark applies when <html data-theme="dark">. */
+:root {
+  color-scheme: light;
+  --c-bg: #f5f6fb;
+  --c-surface: #ffffff;
+  --c-header-bg: rgba(255, 255, 255, 0.82);
+  --c-border-light: #e6e8f0;
+  --c-border: #d5d9e4;
+  --c-text: #0f172a;
+  --c-text-muted: #64748b;
+  --c-primary: #4f46e5;
+  --c-primary-hover: #4338ca;
+  --c-primary-soft: #eef0ff;
+  --c-success: #10b981;
+  --c-success-soft: #ecfdf5;
+  --c-success-text: #047857;
+  --c-danger: #e11d48;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --c-bg: #0a0e1f;
+  --c-surface: #141a33;
+  --c-header-bg: rgba(10, 14, 31, 0.82);
+  --c-border-light: #232b4a;
+  --c-border: #333c61;
+  --c-text: #e8ebf7;
+  --c-text-muted: #9aa3c0;
+  --c-primary: #8b93ff;
+  --c-primary-hover: #a5b4fc;
+  --c-primary-soft: #1f2552;
+  --c-success: #34d399;
+  --c-success-soft: #0f2e2a;
+  --c-success-text: #6ee7b7;
+  --c-danger: #fb7185;
+}
+
+/* Dark line icons sit on a dark surface in dark mode, so flip them to light. */
+:root[data-theme='dark'] img[alt='Cart icon'],
+:root[data-theme='dark'] img[src$='/icons/Chevron.svg'] {
+  filter: invert(1);
+}
+
 *,
 *::before,
 *::after {
@@ -25,8 +68,8 @@ html {
 
 body {
   margin: 0;
-  background: #f5f6fb;
-  color: #0f172a;
+  background: var(--c-bg);
+  color: var(--c-text);
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 16px;
   line-height: 1.55;
@@ -42,7 +85,7 @@ h5 {
   font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  color: #0f172a;
+  color: var(--c-text);
 }
 
 a {

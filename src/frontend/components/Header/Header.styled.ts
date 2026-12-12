@@ -12,7 +12,7 @@ export const Header = styled.header`
 
 export const NavBar = styled.nav`
   height: 68px;
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--c-header-bg);
   backdrop-filter: saturate(180%) blur(14px);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid ${({ theme }) => theme.colors.lightBorderGray};

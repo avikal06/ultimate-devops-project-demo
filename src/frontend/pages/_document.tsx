@@ -5,6 +5,9 @@ import Document, { DocumentContext, Html, Head, Main, NextScript } from 'next/do
 import { ServerStyleSheet } from 'styled-components';
 import {context, propagation} from "@opentelemetry/api";
 
+// Runs before the page paints, so a saved dark preference never flashes light first.
+const themeInitScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();`;
+
 const { ENV_PLATFORM, WEB_OTEL_SERVICE_NAME, PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT, OTEL_COLLECTOR_HOST} = process.env;
 
 export default class MyDocument extends Document<{ envString: string }> {
@@ -55,6 +58,7 @@ export default class MyDocument extends Document<{ envString: string }> {
           />
           <meta name="theme-color" content="#0B1026" />
           <title>Astronomy Shop · OTel demo</title>
+          <script dangerouslySetInnerHTML={{ __html: themeInitScript }}></script>
         </Head>
         <body>
           <Main />

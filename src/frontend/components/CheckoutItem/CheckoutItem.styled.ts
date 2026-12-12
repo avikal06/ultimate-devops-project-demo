@@ -83,7 +83,7 @@ export const Status = styled.div`
   background: ${({ theme }) => theme.colors.successSoft};
 
   span {
-    color: #047857;
+    color: var(--c-success-text);
     font-size: 13px;
     font-weight: ${({ theme }) => theme.fonts.semiBold};
   }

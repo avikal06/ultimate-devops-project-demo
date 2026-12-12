@@ -26,6 +26,7 @@ export const CartIcon = styled.a`
 export const Icon = styled(Image).attrs({
   width: '20',
   height: '20',
+  loading: 'eager',
 })``;
 
 export const ItemsCount = styled.span`

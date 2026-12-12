@@ -1,0 +1,32 @@
+# Argo CD Application: keeps the cluster in step with the kubernetes/ folder on main.
+#
+# Apply once, after Argo CD is installed:
+#   kubectl apply -f gitops/argocd-application.yaml
+#
+# From then on, every commit to main that changes a manifest (including the image-tag
+# commits made by the CI pipelines) is rolled out automatically.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: astronomy-shop
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/avikal06/ultimate-devops-project-demo.git
+    targetRevision: main
+    path: kubernetes
+    directory:
+      recurse: true
+      # complete-deploy.yaml duplicates the per-service folders (kept for manual installs);
+      # observability-values.yaml is Helm values, not a Kubernetes manifest.
+      exclude: '{complete-deploy.yaml,observability-values.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: otel-demo
+  syncPolicy:
+    automated:
+      selfHeal: true   # undo manual changes made with kubectl
+      prune: false     # never delete resources that are missing from git
+    syncOptions:
+      - CreateNamespace=true

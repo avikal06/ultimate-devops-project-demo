@@ -52,6 +52,9 @@ spec:
           resources:
             limits:
               memory: 120Mi
+            requests:
+              cpu: 25m
+              memory: 120Mi
           volumeMounts:
       initContainers:
         - command:
